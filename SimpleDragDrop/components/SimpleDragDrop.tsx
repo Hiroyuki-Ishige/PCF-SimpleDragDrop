@@ -1,4 +1,5 @@
 import * as React from 'react';
+import '../css/SimpleDragDrop.css';
 
 export interface ISimpleDragDropProps {
     items?: string[];
@@ -66,70 +67,21 @@ export const SimpleDragDrop: React.FC<ISimpleDragDropProps> = (props) => {
         setDraggedFromSide(null);
     };
 
-    const containerStyle: React.CSSProperties = {
-        display: 'flex',
-        gap: '20px',
-        padding: '20px',
-        fontFamily: 'Arial, sans-serif'
-    };
-
-    const dropZoneStyle: React.CSSProperties = {
-        width: '200px',
-        minHeight: '300px',
-        border: '2px dashed #ccc',
-        borderRadius: '8px',
-        padding: '10px',
-        backgroundColor: '#f9f9f9'
-    };
-
-    const itemStyle: React.CSSProperties = {
-        padding: '8px 12px',
-        margin: '4px 0',
-        backgroundColor: '#e1f5fe',
-        border: '1px solid #01579b',
-        borderRadius: '4px',
-        cursor: 'grab',
-        userSelect: 'none',
-        transition: 'all 0.2s ease'
-    };
-
-    const itemHoverStyle: React.CSSProperties = {
-        ...itemStyle,
-        backgroundColor: '#b3e5fc',
-        transform: 'translateY(-1px)',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-    };
-
-    const titleStyle: React.CSSProperties = {
-        textAlign: 'center',
-        marginBottom: '10px',
-        fontWeight: 'bold',
-        color: '#333'
-    };
-
     return (
-        <div style={containerStyle}>
+        <div className="drag-drop-container">
             <div
-                style={dropZoneStyle}
+                className="drop-zone"
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(e, 'left')}
             >
-                <div style={titleStyle}>Available Items</div>
+                <div className="drop-zone-title">Available Items</div>
                 {leftItems.map((item, index) => (
                     <div
                         key={`left-${index}`}
                         draggable
-                        style={itemStyle}
+                        className="draggable-item"
                         onDragStart={(e) => handleDragStart(e, item, 'left')}
                         onDragEnd={handleDragEnd}
-                        onMouseEnter={(e) => {
-                            const target = e.target as HTMLDivElement;
-                            Object.assign(target.style, itemHoverStyle);
-                        }}
-                        onMouseLeave={(e) => {
-                            const target = e.target as HTMLDivElement;
-                            Object.assign(target.style, itemStyle);
-                        }}
                     >
                         {item}
                     </div>
@@ -137,26 +89,18 @@ export const SimpleDragDrop: React.FC<ISimpleDragDropProps> = (props) => {
             </div>
 
             <div
-                style={dropZoneStyle}
+                className="drop-zone"
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(e, 'right')}
             >
-                <div style={titleStyle}>Selected Items</div>
+                <div className="drop-zone-title">Selected Items</div>
                 {rightItems.map((item, index) => (
                     <div
                         key={`right-${index}`}
                         draggable
-                        style={itemStyle}
+                        className="draggable-item"
                         onDragStart={(e) => handleDragStart(e, item, 'right')}
                         onDragEnd={handleDragEnd}
-                        onMouseEnter={(e) => {
-                            const target = e.target as HTMLDivElement;
-                            Object.assign(target.style, itemHoverStyle);
-                        }}
-                        onMouseLeave={(e) => {
-                            const target = e.target as HTMLDivElement;
-                            Object.assign(target.style, itemStyle);
-                        }}
                     >
                         {item}
                     </div>

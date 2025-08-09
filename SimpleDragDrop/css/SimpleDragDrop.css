@@ -1,0 +1,52 @@
+/* SimpleDragDrop Component Styles */
+
+.drag-drop-container {
+    display: flex;
+    gap: 50px;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+}
+
+.drop-zone {
+    width: 200px;
+    min-height: 200px;
+    /* border: 2px solid RGBA(0,87,188,0.5); */
+    border-radius: 8px;
+    padding: 10px;
+    background-color: RGBA(176, 181, 181, 0.1);
+    box-shadow: 4px 6px 16px rgba(0, 0, 0, 0.25), 2px 3px 8px rgba(0, 0, 0, 0.15);
+}
+
+.drop-zone-title {
+    text-align: center;
+    margin-bottom: 10px;
+    font-weight: bold;
+    color: #333;
+}
+
+.draggable-item {
+    padding: 8px 12px;
+    margin: 4px 0;
+    background-color: RGBA(0, 87, 188, 0.5);
+    /* border: 1px solid #01579b; */
+    border-radius: 4px;
+    cursor: grab;
+    user-select: none;
+    transition: all 0.2s ease;
+}
+
+.draggable-item:hover {
+    background-color: RGBA(0, 87, 188, 1);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.draggable-item:active {
+    cursor: grabbing;
+}
+
+/* Drop zone hover effects */
+.drop-zone.drag-over {
+    background-color: lightblue;
+    border-color: lightblue;
+}

@@ -1,4 +1,5 @@
 import { IInputs, IOutputs } from "./generated/ManifestTypes";
+import { SimpleDragDrop as SimpleDragDropComponent, ISimpleDragDropProps } from "./components/SimpleDragDrop";
 import * as React from "react";
 
 export class SimpleDragDrop implements ComponentFramework.ReactControl<IInputs, IOutputs> {
@@ -37,51 +38,29 @@ export class SimpleDragDrop implements ComponentFramework.ReactControl<IInputs, 
         console.log("Container dimensions:", context.mode.allocatedWidth, "x", context.mode.allocatedHeight);
 
         try {
-            // Use direct DOM manipulation since React mounting isn't working
-            setTimeout(() => {
-                console.log("Setting up drag and drop component via DOM...");
-
-                // Find the control container
-                const containers = document.querySelectorAll('div');
-                for (const container of Array.from(containers)) {
-                    if (container.className?.includes('control')) {
-                        // Clear any existing content
-                        container.innerHTML = '';
-
-                        // Create the drag and drop interface
-                        const mainDiv = document.createElement('div');
-                        mainDiv.style.cssText = `
-                            display: flex;
-                            gap: 20px;
-                            padding: 20px;
-                            font-family: Arial, sans-serif;
-                            width: 100%;
-                            height: 100%;
-                            box-sizing: border-box;
-                        `;
-
-                        // Left container (Available Items)
-                        const leftContainer = this.createDropZone('Available Items', ['Task 1', 'Task 2', 'Task 3', 'Task 4']);
-
-                        // Right container (Selected Items)
-                        const rightContainer = this.createDropZone('Selected Items', []);
-
-                        mainDiv.appendChild(leftContainer);
-                        mainDiv.appendChild(rightContainer);
-                        container.appendChild(mainDiv);
-
-                        console.log("Drag and drop component created!");
-                        break;
-                    }
+            // Try React approach first, with DOM fallback
+            const props: ISimpleDragDropProps = {
+                items: ['Task 1', 'Task 2', 'Task 3', 'Task 4'],
+                onItemsChange: (items: string[]) => {
+                    this.selectedItems = items.join(', ');
+                    this.notifyOutputChanged();
                 }
-            }, 100);
+            };
 
-            // Still return a React element (even though it won't render)
-            return React.createElement(
-                'div',
-                { style: { display: 'none' } },
-                'Placeholder'
-            );
+            // Use React component approach
+            const reactElement = React.createElement(SimpleDragDropComponent, props);
+
+            // Add fallback DOM injection in case React mounting fails
+            setTimeout(() => {
+                console.log("Checking if React component rendered...");
+                const containers = document.querySelectorAll('.drag-drop-container');
+                if (containers.length === 0) {
+                    console.log("React component not found, using DOM fallback...");
+                    this.createFallbackComponent();
+                }
+            }, 200);
+
+            return reactElement;
         } catch (error) {
             console.error("Error in updateView:", error);
             return React.createElement(
@@ -92,50 +71,56 @@ export class SimpleDragDrop implements ComponentFramework.ReactControl<IInputs, 
         }
     }
 
-    private createDropZone(title: string, items: string[]): HTMLElement {
+    private createFallbackComponent(): void {
+        // Fallback DOM implementation with CSS classes
+        const containers = document.querySelectorAll('div');
+        for (const container of Array.from(containers)) {
+            if (container.className?.includes('control')) {
+                container.innerHTML = '';
+
+                // Create main container with CSS class
+                const mainDiv = document.createElement('div');
+                mainDiv.className = 'drag-drop-container';
+
+                // Create left drop zone
+                const leftContainer = this.createDropZoneWithCSS('Available Items', ['Task 1', 'Task 2', 'Task 3', 'Task 4']);
+
+                // Create right drop zone
+                const rightContainer = this.createDropZoneWithCSS('Selected Items', []);
+
+                mainDiv.appendChild(leftContainer);
+                mainDiv.appendChild(rightContainer);
+                container.appendChild(mainDiv);
+
+                console.log("Fallback drag and drop component created with CSS classes!");
+                break;
+            }
+        }
+    }
+
+    private createDropZoneWithCSS(title: string, items: string[]): HTMLElement {
         const container = document.createElement('div');
-        container.style.cssText = `
-            width: 200px;
-            min-height: 300px;
-            border: 2px dashed #ccc;
-            border-radius: 8px;
-            padding: 10px;
-            background-color: #f9f9f9;
-        `;
+        container.className = 'drop-zone';
 
         const titleEl = document.createElement('div');
+        titleEl.className = 'drop-zone-title';
         titleEl.textContent = title;
-        titleEl.style.cssText = `
-            text-align: center;
-            margin-bottom: 10px;
-            font-weight: bold;
-            color: #333;
-        `;
         container.appendChild(titleEl);
 
-        items.forEach((item, index) => {
+        items.forEach((item) => {
             const itemEl = document.createElement('div');
+            itemEl.className = 'draggable-item';
             itemEl.textContent = item;
             itemEl.draggable = true;
-            itemEl.style.cssText = `
-                padding: 8px 12px;
-                margin: 4px 0;
-                background-color: #e1f5fe;
-                border: 1px solid #01579b;
-                border-radius: 4px;
-                cursor: grab;
-                user-select: none;
-                transition: all 0.2s ease;
-            `;
 
-            // Add drag and drop event listeners
+            // Add drag event listeners
             itemEl.addEventListener('dragstart', (e) => {
                 e.dataTransfer?.setData('text/plain', item);
                 e.dataTransfer!.effectAllowed = 'move';
                 console.log('Drag started:', item);
             });
 
-            itemEl.addEventListener('dragend', (e) => {
+            itemEl.addEventListener('dragend', () => {
                 console.log('Drag ended:', item);
             });
 
@@ -146,76 +131,57 @@ export class SimpleDragDrop implements ComponentFramework.ReactControl<IInputs, 
         container.addEventListener('dragover', (e) => {
             e.preventDefault();
             e.dataTransfer!.dropEffect = 'move';
-            container.style.backgroundColor = '#e8f5e8'; // Visual feedback
-        });
-
-        container.addEventListener('dragleave', (e) => {
-            container.style.backgroundColor = '#f9f9f9'; // Reset background
         });
 
         container.addEventListener('drop', (e) => {
             e.preventDefault();
-            container.style.backgroundColor = '#f9f9f9'; // Reset background
-
             const draggedItem = e.dataTransfer?.getData('text/plain');
             if (draggedItem) {
                 console.log('Item dropped:', draggedItem, 'to', title);
-
-                // Find the dragged element and remove it from its current container
-                const allContainers = document.querySelectorAll('div[style*="border: 2px dashed"]');
-                let sourceContainer: HTMLElement | null = null;
-                let draggedElement: HTMLElement | null = null;
-
-                allContainers.forEach(cont => {
-                    const items = cont.querySelectorAll('div[draggable="true"]');
-                    items.forEach(item => {
-                        if (item.textContent === draggedItem) {
-                            draggedElement = item as HTMLElement;
-                            sourceContainer = cont as HTMLElement;
-                        }
-                    });
-                });
-
-                // Only move if dropping in a different container
-                if (draggedElement && sourceContainer && sourceContainer !== container) {
-                    // Remove from source
-                    (draggedElement as HTMLElement).remove();
-
-                    // Create new element in target container
-                    const newItemEl = document.createElement('div');
-                    newItemEl.textContent = draggedItem;
-                    newItemEl.draggable = true;
-                    newItemEl.style.cssText = `
-                        padding: 8px 12px;
-                        margin: 4px 0;
-                        background-color: #e1f5fe;
-                        border: 1px solid #01579b;
-                        border-radius: 4px;
-                        cursor: grab;
-                        user-select: none;
-                        transition: all 0.2s ease;
-                    `;
-
-                    // Add drag event listeners to the new element
-                    newItemEl.addEventListener('dragstart', (e) => {
-                        e.dataTransfer?.setData('text/plain', draggedItem);
-                        e.dataTransfer!.effectAllowed = 'move';
-                        console.log('Drag started:', draggedItem);
-                    });
-
-                    newItemEl.addEventListener('dragend', (e) => {
-                        console.log('Drag ended:', draggedItem);
-                    });
-
-                    // Add to target container
-                    container.appendChild(newItemEl);
-
-                    console.log('Successfully moved:', draggedItem, 'to', title);
-                }
+                // Simple move implementation
+                this.moveItemInDOM(draggedItem, container);
             }
         });
 
         return container;
+    }
+
+    private moveItemInDOM(draggedItem: string, targetContainer: HTMLElement): void {
+        // Find and remove the dragged item from its current container
+        const allContainers = document.querySelectorAll('.drop-zone');
+        let sourceElement: HTMLElement | null = null;
+
+        allContainers.forEach(cont => {
+            const items = cont.querySelectorAll('.draggable-item');
+            items.forEach(item => {
+                if (item.textContent === draggedItem && cont !== targetContainer) {
+                    sourceElement = item as HTMLElement;
+                    item.remove();
+                }
+            });
+        });
+
+        if (sourceElement) {
+            // Create new element in target container
+            const newItemEl = document.createElement('div');
+            newItemEl.className = 'draggable-item';
+            newItemEl.textContent = draggedItem;
+            newItemEl.draggable = true;
+
+            // Add event listeners
+            newItemEl.addEventListener('dragstart', (e) => {
+                e.dataTransfer?.setData('text/plain', draggedItem);
+                e.dataTransfer!.effectAllowed = 'move';
+                console.log('Drag started:', draggedItem);
+            });
+
+            newItemEl.addEventListener('dragend', () => {
+                console.log('Drag ended:', draggedItem);
+            });
+
+            targetContainer.appendChild(newItemEl);
+            console.log('Successfully moved:', draggedItem);
+        }
     }
 
     /**
@@ -234,3 +200,5 @@ export class SimpleDragDrop implements ComponentFramework.ReactControl<IInputs, 
         // Add code to cleanup control if necessary
     }
 }
+
+//TODO: studay handleDrop at line 75 in SimpleDragDrop.tsx
